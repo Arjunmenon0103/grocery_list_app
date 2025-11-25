@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Minimal base to ensure full-height layout */
+html, body, #root {
+  height: 100%;
+}
+body {
+  @apply bg-gradient-to-b from-gray-50 to-gray-100 text-gray-900 antialiased;
+}
