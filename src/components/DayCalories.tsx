@@ -13,7 +13,7 @@ function getDates(weekStartISO: string) {
 export default function DayCalories() {
   const entries = useAppStore((s) => s.entries)
   const weekStartISO = useAppStore((s) => s.weekStartISO)
-  const people = useAppStore((s) => s.peopleCount)
+  // per-person values computed directly; no need to read peopleCount here
 
   const [recipeMap, setRecipeMap] = useState<Record<string, Recipe>>({})
   const [open, setOpen] = useState<string | null>(null)
