@@ -45,6 +45,45 @@ export default function HistoryPage() {
 
   const items: AggregatedItem[] = useMemo(() => aggregateFromRecipes(recipes), [recipes])
 
+  const sectionIcon = (section: string): string => {
+    const s = section.toLowerCase()
+    if (/produce/.test(s)) return '🥬'
+    if (/protein/.test(s)) return '🍗'
+    if (/grains?/.test(s)) return '🌾'
+    if (/dairy/.test(s)) return '🧀'
+    if (/oils?/.test(s)) return '🫒'
+    if (/spices?/.test(s)) return '🧂'
+    if (/canned|jars?/.test(s)) return '🥫'
+    return '🛒'
+  }
+
+  const iconForItem = (name: string): string => {
+    const t = name.toLowerCase()
+    if (/tomato/.test(t)) return '🍅'
+    if (/onion/.test(t)) return '🧅'
+    if (/potato/.test(t)) return '🥔'
+    if (/banana/.test(t)) return '🍌'
+    if (/cucumber/.test(t)) return '🥒'
+    if (/chicken/.test(t)) return '🍗'
+    if (/paneer|cheese|mozzarella|feta|cheddar/.test(t)) return '🧀'
+    if (/milk|yogurt|cream/.test(t)) return '🥛'
+    if (/rice|spaghetti|flour|bread|buns|muesli|cereal|granola/.test(t)) return '🌾'
+    if (/olive oil|oil|ghee|butter/.test(t)) return '🧴'
+    if (/salt|pepper|masala|turmeric|cumin|coriander|oregano|spice/.test(t)) return '🧂'
+    if (/coconut milk|tomato sauce|tomato puree|paste/.test(t)) return '🥫'
+    return '🛍️'
+  }
+
+  const grouped = useMemo(() => {
+    const m = new Map<string, AggregatedItem[]>()
+    for (const it of items) {
+      const arr = m.get(it.section) ?? []
+      arr.push(it)
+      m.set(it.section, arr)
+    }
+    return Array.from(m.entries()).sort((a,b) => a[0].localeCompare(b[0]))
+  }, [items])
+
   return (
     <div className="p-4">
       <div className="mx-auto max-w-7xl space-y-4">
@@ -115,24 +154,39 @@ export default function HistoryPage() {
 
         {selectedWeek && view === 'groceries' && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-              <ul className="divide-y">
-                {items.map((it) => (
-                  <li key={`${it.nameNormalized}|${it.unit ?? ''}`} className="p-4 flex items-start justify-between gap-3">
-                    <div>
-                      <div className="font-medium capitalize">
-                        {it.displayName}
-                        {it.totalQuantity != null && (
-                          <span className="ml-2 text-sm text-gray-700">— {Math.round((it.totalQuantity + Number.EPSILON) * 100) / 100} {it.unit ?? ''}</span>
-                        )}
-                      </div>
-                      <div className="text-xs text-gray-600">{Array.from(new Set(it.sources)).join(', ')}</div>
-                    </div>
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" />
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {grouped.map(([section, arr]) => (
+              <div key={section}>
+                <div className="mb-2 px-1">
+                  <h3 className="text-base font-semibold tracking-tight text-gray-800 flex items-center gap-2">
+                    <span className="text-base" aria-hidden>{sectionIcon(section)}</span>
+                    <span>{section}</span>
+                  </h3>
+                </div>
+                <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+                  <ul className="divide-y">
+                    {arr.map((it) => (
+                      <li key={`${it.nameNormalized}|${it.unit ?? ''}`} className="p-4 flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <div className="h-8 w-8 flex items-center justify-center rounded-full bg-gray-100 text-base" aria-hidden>
+                            {iconForItem(it.displayName)}
+                          </div>
+                          <div>
+                            <div className="font-medium capitalize">
+                              {it.displayName}
+                              {it.totalQuantity != null && (
+                                <span className="ml-2 text-sm text-gray-700">— {Math.round((it.totalQuantity + Number.EPSILON) * 100) / 100} {it.unit ?? ''}</span>
+                              )}
+                            </div>
+                            <div className="text-xs text-gray-600">{Array.from(new Set(it.sources)).join(', ')}</div>
+                          </div>
+                        </div>
+                        <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

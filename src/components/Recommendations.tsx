@@ -53,12 +53,14 @@ export default function Recommendations() {
     if (!entries.length) return [] as Suggestion[]
 
     const days = getWeekDays(weekStartISO).map((d) => format(d, 'yyyy-MM-dd'))
-    const perMeal = byMeal(entries)
+    const daySet = new Set(days)
+    const weekEntries = entries.filter((e) => daySet.has(e.date))
+    const perMeal = byMeal(weekEntries)
     const out: Suggestion[] = []
 
     // 1) Too frequent same recipe per week
     const freqMap = new Map<string, number>()
-    for (const e of entries) {
+    for (const e of weekEntries) {
       if (!e.recipeId) continue
       freqMap.set(e.recipeId, (freqMap.get(e.recipeId) ?? 0) + 1)
     }
@@ -66,11 +68,11 @@ export default function Recommendations() {
       if (n >= 3) {
         const title = recipes[rid]?.title ?? 'This recipe'
         // Find empty slots of same meal type to move extra occurrences
-        const occurrences = entries.filter((e) => e.recipeId === rid)
+        const occurrences = weekEntries.filter((e) => e.recipeId === rid)
         const emptySameMeal: { date: string; meal: MealType }[] = []
         for (const date of days) {
           for (const meal of ['breakfast','lunch','dinner'] as MealType[]) {
-            if (!entries.find((e) => e.date === date && e.mealType === meal && e.recipeId)) {
+            if (!weekEntries.find((e) => e.date === date && e.mealType === meal && e.recipeId)) {
               emptySameMeal.push({ date, meal })
             }
           }
@@ -106,7 +108,7 @@ export default function Recommendations() {
         if (r0 && r1 && r0 === r1) {
           const title = recipes[r0]?.title ?? 'Same dish'
           // find next empty day for same meal
-          const to = days.slice(i+1).find((d) => !entries.find((e) => e.date === d && e.mealType === meal && e.recipeId))
+          const to = days.slice(i+1).find((d) => !weekEntries.find((e) => e.date === d && e.mealType === meal && e.recipeId))
           out.push({
             id: `cons-${meal}-${d0}-${d1}`,
             text: `${title} is scheduled for ${meal} on consecutive days (${d0} and ${d1}). Spread it out.`,
@@ -124,16 +126,16 @@ export default function Recommendations() {
     const emptySlots: { date: string; meal: MealType }[] = []
     for (const date of days) {
       for (const meal of ['breakfast','lunch','dinner'] as MealType[]) {
-        if (!entries.find((e) => e.date === date && e.mealType === meal && e.recipeId)) {
+        if (!weekEntries.find((e) => e.date === date && e.mealType === meal && e.recipeId)) {
           emptySlots.push({ date, meal })
         }
       }
     }
-    if (emptySlots.length && entries.length) {
+    if (emptySlots.length && weekEntries.length) {
       const e = emptySlots[0]
       // find any recipe scheduled more than once for same meal
       const repeats = new Map<string, MealEntry[]>()
-      for (const ent of entries) {
+      for (const ent of weekEntries) {
         if (!ent.recipeId || ent.mealType !== e.meal) continue
         const arr = repeats.get(ent.recipeId) ?? []
         arr.push(ent)

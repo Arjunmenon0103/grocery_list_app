@@ -68,9 +68,34 @@ const CATALOG: Record<string, CatalogEntry> = {
   coriander: { kcalPer100g: 298, eurPerKg: 12 },
   oregano: { kcalPer100g: 265, eurPerKg: 12 },
   'garam masala': { kcalPer100g: 350, eurPerKg: 16 },
+  // aliases and additional staples to improve coverage
+  egg: { kcalPerUnit: 78, eurPerUnit: 0.35 }, // singular alias
+  'idli batter': { kcalPer100g: 120, eurPerKg: 2.0 },
+  'dosa batter': { kcalPer100g: 130, eurPerKg: 2.2 },
+  'fresh coconut': { kcalPer100g: 354, eurPerKg: 4.0 },
+  'roasted chana dal': { kcalPer100g: 387, eurPerKg: 3.5 },
+  avocado: { kcalPer100g: 160, eurPerKg: 3.0, pieceWeightG: 200 },
+  lemon: { kcalPer100g: 29, eurPerKg: 2.5, pieceWeightG: 65 },
+  'chilli flakes': { kcalPer100g: 318, eurPerKg: 20 }, // alias to red pepper flakes
+  'mixed vegetables': { kcalPer100g: 50, eurPerKg: 3.0 },
+  sugar: { kcalPer100g: 387, eurPerKg: 1.2 },
+  'baking powder': { kcalPer100g: 53, eurPerKg: 6 },
 }
 
-export type Estimate = { kcal?: number; eur?: number }
+export type Country = 'DE' | 'IN' | 'US'
+export function currencySymbol(country: Country): string {
+  return country === 'IN' ? '₹' : country === 'US' ? '$' : '€'
+}
+
+// Simple heuristic multipliers to approximate local pricing from the EUR baseline.
+// For a production app, maintain per-country catalogs instead.
+const PRICE_FACTOR: Record<Country, number> = {
+  DE: 1,     // base: EUR
+  US: 1.15,  // approx €→$ conversion and modest price delta
+  IN: 60,    // approx €→₹ conversion with local price adjustment
+}
+
+export type Estimate = { kcal?: number; cost?: number }
 
 function toBase(quantity?: number, unit?: string): { qty?: number; base?: 'g'|'ml'|'unit' } {
   if (quantity == null) return { qty: undefined, base: undefined as any }
@@ -98,7 +123,7 @@ function pickEntry(nameNormalized: string): CatalogEntry | undefined {
   return undefined
 }
 
-export function estimateIngredient(ing: Ingredient): Estimate {
+export function estimateIngredient(ing: Ingredient, country: Country = 'DE'): Estimate {
   const entry = pickEntry((ing as any).nameNormalized ?? ing.nameRaw.toLowerCase())
   if (!entry) return {}
   let { qty, base } = toBase(ing.quantity, ing.unit)
@@ -134,16 +159,18 @@ export function estimateIngredient(ing: Ingredient): Estimate {
     if (entry.eurPerUnit != null) eur = qty * entry.eurPerUnit
     else if (entry.eurPerKg != null && entry.pieceWeightG != null) eur = (qty * entry.pieceWeightG / 1000) * entry.eurPerKg
   }
-  return { kcal, eur }
+  const factor = PRICE_FACTOR[country] ?? 1
+  const cost = eur != null ? eur * factor : undefined
+  return { kcal, cost }
 }
 
 export function estimateRecipe(recipe: Recipe): Estimate {
   let totalK = 0
   let totalE = 0
   for (const ing of recipe.ingredients) {
-    const { kcal, eur } = estimateIngredient(ing)
+    const { kcal, cost } = estimateIngredient(ing)
     if (kcal != null) totalK += kcal
-    if (eur != null) totalE += eur
+    if (cost != null) totalE += cost
   }
-  return { kcal: totalK || undefined, eur: totalE || undefined }
+  return { kcal: totalK || undefined, cost: totalE || undefined }
 }

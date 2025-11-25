@@ -6,10 +6,14 @@ export type AppState = {
   weekStartISO: string
   entries: MealEntry[]
   peopleCount: number
+  country: 'DE' | 'IN' | 'US'
+  diet: 'mix' | 'veg' | 'vegan' | 'meat'
   setWeekStart: (iso: string) => void
   setMeal: (dateISO: string, mealType: MealType, entry: Partial<MealEntry>) => void
   setPeopleCount: (n: number) => void
   setEntries: (entries: MealEntry[]) => void
+  setCountry: (c: 'DE' | 'IN' | 'US') => void
+  setDiet: (d: 'mix' | 'veg' | 'vegan' | 'meat') => void
 }
 
 const initialWeek = formatISO(startOfWeek(new Date(), { weekStartsOn: 1 }), {
@@ -20,6 +24,8 @@ export const useAppStore = create<AppState>((set) => ({
   weekStartISO: initialWeek,
   entries: [],
   peopleCount: 2,
+  country: 'DE',
+  diet: 'mix',
   setWeekStart: (iso) => set({ weekStartISO: iso }),
   setEntries: (entries) => set({ entries }),
   setMeal: (dateISO, mealType, entry) =>
@@ -42,4 +48,6 @@ export const useAppStore = create<AppState>((set) => ({
       }
     }),
   setPeopleCount: (n) => set({ peopleCount: Math.max(1, Math.min(12, Math.round(n))) }),
+  setCountry: (c) => set({ country: c }),
+  setDiet: (d) => set({ diet: d }),
 }))
